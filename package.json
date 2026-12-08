@@ -1,0 +1,8 @@
+{
+  "name": "pb29-live-ticker-admin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PB29 Live ticker with Master Admin, expiring operator links and OBS display",
+  "engines": { "node": ">=20"
+  }
+}

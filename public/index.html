@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PB29 Live - Ticker Overlay</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden;font-family:"Arial Narrow",Impact,sans-serif}
+#stage{position:absolute;left:0;right:0;bottom:2%;padding:0 0.35%;display:flex;flex-direction:column;gap:3px}
+.bar{height:clamp(28px,7.2vh,62px);border-radius:12px;display:grid;grid-template-columns:1fr 1.9fr 1fr;align-items:stretch;overflow:hidden;color:#fff;font-weight:900;text-transform:uppercase;text-align:center;position:relative;box-shadow:0 2px 8px #0007}
+.bar .cell{min-width:0;height:100%;padding:0 10px;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:clamp(12px,2.1vw,22px);line-height:1.05}
+.bar .cell+ .cell{border-left:2px solid rgba(255,255,255,.92)}
+.bar.top,.bar.bottom{background:transparent}
+.bar.hidden{display:none}
+.bar .cell span{display:inline-block;white-space:nowrap}.bar .cell.scroll span{animation:scroll var(--speed,16s) linear infinite}.bar .cell.flash span{animation:flash var(--flash-speed,2s) ease-in-out infinite}.bar .cell.normal span{animation:none!important;transform:none!important}.bar .cell.pause span{animation-play-state:paused!important}
+.bar.scroll .cell span{animation:scroll var(--speed,16s) linear infinite}
+.bar.flash .cell span{animation:none}
+.bar.pause .cell span{animation-play-state:paused!important}
+.bar .cell:nth-child(1) span{animation-delay:0s}.bar .cell:nth-child(2) span{animation-delay:.15s}.bar .cell:nth-child(3) span{animation-delay:.3s}
+@keyframes scroll{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}
+@keyframes flash{0%,100%{opacity:1}50%{opacity:.35}}
+</style></head>
+<body>
+<div id="stage">
+ <div class="bar top" id="topbar"><div class="cell"><span id="t1">SECOND PRIZE</span></div><div class="cell"><span id="t2">HERAN (LUDHIANA) HOCKEY TOURNAMENT</span></div><div class="cell"><span id="t3">CONTACT NUMBER:-</span></div></div>
+ <div class="bar bottom" id="bottombar"><div class="cell"><span id="b1">31000/-</span></div><div class="cell"><span id="b2">UPCOMING EVENTS</span></div><div class="cell"><span id="b3">+1778-891-7086</span></div></div>
+</div>
+
+<script>
+const params=new URLSearchParams(location.search);const TOKEN=params.get('token');
+const defaults={top:{texts:['SECOND PRIZE','HERAN (LUDHIANA) HOCKEY TOURNAMENT','CONTACT NUMBER:-'],color:'#39316f',textColor:'#ffffff',lineColor:'#ffffff',mode:'scroll',speed:16,show:true},bottom:{texts:['31000/-','UPCOMING EVENTS','96467-68412'],color:'#292929',textColor:'#ffffff',lineColor:'#ffffff',mode:'scroll',speed:16,show:true},height:7.2,bottomOffset:2};
+let phoneTimer=null,phoneIndex=0,cellTimers=[],lastStateJson="";
+function apply(s){if(!s)return;cellTimers.forEach(t=>clearInterval(t));cellTimers=[];for(const key of ['top','bottom']){const d=s[key];if(!d)continue;const bar=document.getElementById(key==='top'?'topbar':'bottombar');bar.classList.toggle('hidden',d.show===false);(d.texts||[]).forEach((txt,i)=>{const cell=bar.children[i],span=cell.querySelector('span'),cfg=d.cells&&d.cells[i]||{};const first=String(txt??''),second=String(cfg.altText||'');span.textContent=first;cell.classList.remove('scroll','flash','pause','normal');const mode=cfg.mode||d.mode||'normal';cell.classList.add(mode);cell.style.setProperty('--speed',(Number(cfg.speed)||Number(d.speed)||16)+'s');cell.style.setProperty('--flash-speed',(Number(cfg.flashSpeed)||2)+'s');cell.style.background=cfg.bg||d.color||defaults[key].color;cell.style.fontWeight=String(cfg.weight||900);cell.style.fontSize='clamp(8px,'+(Number(cfg.size)||22)+'px,60px)';cell.style.color=d.textColor||'#fff';cell.style.borderColor=d.lineColor||'rgba(255,255,255,.92)';if(mode==='flash'&&second&&!(key==='bottom'&&i===2&&d.rotatePhones&&(d.phones||[]).length)){let showingSecond=false;const delay=Math.max(500,Math.min(30000,(Number(cfg.flashSpeed)||2)*1000));cellTimers.push(setInterval(()=>{showingSecond=!showingSecond;span.textContent=showingSecond?second:first;},delay));}});}if(s.height){document.getElementById('stage').style.bottom=(s.bottomOffset??2)+'%';document.querySelectorAll('.bar').forEach(b=>b.style.height=`clamp(28px,${Number(s.height)}vh,90px)`);}const phones=s.bottom&&s.bottom.phones||[];if(phoneTimer){clearInterval(phoneTimer);phoneTimer=null;}if(s.bottom&&s.bottom.rotatePhones&&phones.length){const cell=document.querySelector('#bottombar .cell:nth-child(3)'),span=cell.querySelector('span');phoneIndex=0;span.textContent=phones[0];cell.classList.remove('scroll','normal','pause');cell.classList.add('flash');const delay=Math.max(700,Math.min(30000,(Number(s.bottom.phoneFlashSpeed)||2)*1000));phoneTimer=setInterval(()=>{phoneIndex=(phoneIndex+1)%phones.length;span.textContent=phones[phoneIndex];},delay);}}
+async function refresh(){if(!TOKEN)return;try{const r=await fetch('/api/share?token='+encodeURIComponent(TOKEN),{cache:'no-store'});if(r.status===410){document.body.innerHTML='';return;}if(!r.ok)return;const j=await r.json();if(j.state){const encoded=JSON.stringify(j.state);if(encoded!==lastStateJson){lastStateJson=encoded;apply(j.state);}}}catch(e){}}
+apply(defaults);refresh();setInterval(refresh,1000);
+</script></body></html>
